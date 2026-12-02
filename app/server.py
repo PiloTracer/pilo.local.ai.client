@@ -11,6 +11,7 @@ import extract
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE / "index.html"
+DOCUMENT_FLOW_IMAGE = HERE / "assets" / "document-flow.png"
 BATCH_LOCK = threading.Lock()
 HOST = os.environ.get("BIND_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
@@ -74,6 +75,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/", "/index.html"):
             self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+            return
+        if path == "/assets/document-flow.png":
+            self._send(200, DOCUMENT_FLOW_IMAGE.read_bytes(), "image/png")
             return
         self._send(404, b"not found", "text/plain; charset=utf-8")
 

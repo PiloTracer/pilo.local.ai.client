@@ -32,3 +32,4 @@ venv/
 # Local tooling
 .DS_Store
 *.swp
+**/tmp
