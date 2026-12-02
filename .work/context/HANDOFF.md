@@ -2,13 +2,13 @@
 
 ## Session status
 
-**Open:** 2026-12-01 - goal: Verify .cursorrules for a Docker document-extraction client of the brief API
+**Open:** -
 
 **Updated:** 2026-12-01
 
-**Closed:** -
+**Closed:** 2026-12-01 - Published `aefce79`. Rules file is intact and still has unfilled tokens. `app/index.html` stays uncommitted.
 
-**Repository state:** Operator ordered implementation on 2026-12-01 before plan-master-ready, before adjacency, and before stack ADRs. That is a waiver for this slice only. Not implementation-ready.
+**Repository state:** `main` tracks origin at the first publish. Not implementation-ready. The 2026-12-01 waiver covers that slice only. Local page edits in `app/index.html` are outside the session commit.
 
 **Recommended pick-up file:** `.work/plans/NEXT.md`
 
@@ -59,6 +59,7 @@ End with **`@session-control close`** (add `commit` / `commit push` only when re
 | 2026-12-01 | p1-integrations | Grill accepted. No sandbox, named settings, no retry on 429 or 503. |
 | 2026-12-01 | implementation slice | Operator said proceed. Contract lists `slow` as default. App is `app/`, Docker on port 8780. 11 tests passed in the image. |
 | 2026-12-01 | rules and git | Axioms match the source snippet. 57 `REPLACE:` tokens remain. `.gitignore` added. `.env.dev` and `.env.prd` stay untracked. |
+| 2026-12-01 | close | Session closed. Bookend files committed. `app/index.html` left unstaged. |
 
 ---
 
@@ -66,7 +67,10 @@ End with **`@session-control close`** (add `commit` / `commit push` only when re
 
 | ID | Summary | Blocks |
 |----|---------|--------|
-| - | | |
+| U1 | Stack pins are not finalized | Implementation start |
+| U2 | CI platform is not chosen | Pipeline design |
+| U9 | Team size and roles are unnamed | Personas doc |
+| U12 | What mode `slow` waits for | Client expectations |
 
 ---
 

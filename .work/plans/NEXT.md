@@ -9,6 +9,7 @@
 | Item | Artifact |
 |------|----------|
 | Agent OS bootstrap | `.work/` skeleton, `.cursorrules` from template |
+| Rules check and first publish | `aefce79` on `main`. `.gitignore` keeps env files and output local. |
 
 ---
 
@@ -24,9 +25,9 @@
 
 | Priority | Item | Notes |
 |----------|------|-------|
-| **0** | Run the extract app | `bin/start.sh dev` opens the menu. `bin/start.sh prd start` is the CLI path. |
-| **1** | `@plan-foundation certify plan-master-ready` | After P0–P6 complete |
-| **2** | `@plan-master greenfield` | Master plan after foundation ready |
+| **0** | Decide the uncommitted page in `app/index.html` | Title is now "Extract — Pizote". Left out of the session commit. |
+| **1** | Run the extract app | `bin/start.sh dev` opens the menu. `bin/start.sh prd start` is the CLI path. |
+| **2** | `@plan-foundation certify plan-master-ready` | After P0–P6 complete |
 
 ---
 
