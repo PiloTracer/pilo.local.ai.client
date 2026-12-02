@@ -3,59 +3,223 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>pizote.extract</title>
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Extract — Pizote</title>
   <style>
-    :root { color-scheme: light; font-family: sans-serif; }
-    body { margin: 2rem auto; max-width: 42rem; line-height: 1.4; }
-    h1 { font-size: 1.4rem; }
-    form, #log { border: 1px solid #ccc; padding: 1rem; }
-    #drop { border: 2px dashed #888; padding: 1.5rem; text-align: center; margin-bottom: 1rem; }
-    #drop.over { background: #f3f3f3; }
-    label { display: block; margin: 0.6rem 0 0.2rem; }
-    button { margin-top: 1rem; padding: 0.4rem 0.8rem; }
-    .fail { color: #8a1f1f; }
-    .ok { color: #1d5a2a; }
-    #status[aria-busy="true"]::after { content: " Working. A file may take up to 2 hours."; }
+    :root {
+      color-scheme: light;
+      --ink: #17221f;
+      --muted: #75817c;
+      --line: #e7ebe8;
+      --paper: #fff;
+      --canvas: #f5f7f5;
+      --green: #236c53;
+      --green-dark: #19523e;
+      --mint: #e8f3ed;
+      --lime: #c6ed75;
+      --red: #b4473d;
+      --shadow: 0 18px 50px rgba(29, 49, 40, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; }
+    .topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(22px, 6vw, 88px); background: #fff; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 760; letter-spacing: -.045em; font-size: 20px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--green); color: var(--lime); }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand span span { color: var(--green); }
+    .top-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .online-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: #68b77a; box-shadow: 0 0 0 4px #e9f5eb; }
+    main { width: min(1110px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 64px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--green); text-transform: uppercase; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+    .eyebrow::before { content: ""; width: 17px; height: 2px; border-radius: 4px; background: #8dbc70; }
+    h1 { margin: 0; font-size: clamp(31px, 4vw, 45px); line-height: 1.08; letter-spacing: -.055em; font-weight: 700; }
+    .intro-copy { max-width: 510px; margin: 11px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .secure-pill { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 1px solid #dce7df; border-radius: 99px; padding: 9px 12px; color: #4d6c5b; background: #fff; font-size: 11px; font-weight: 650; }
+    .secure-pill svg { width: 14px; height: 14px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(295px, .82fr); gap: 19px; align-items: start; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--shadow); }
+    .upload-card { padding: 22px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .section-title { margin: 0; font-size: 14px; font-weight: 720; letter-spacing: -.02em; }
+    .step { color: #96a09b; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    #drop { position: relative; min-height: 235px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; border: 1.5px dashed #cbd8ce; border-radius: 13px; text-align: center; background: linear-gradient(145deg, #fbfdfb, #f5faf6); transition: .18s ease; }
+    #drop.over { border-color: var(--green); background: #edf7ef; transform: scale(1.006); }
+    .upload-icon { width: 53px; height: 53px; display: grid; place-items: center; margin-bottom: 15px; border-radius: 16px; color: var(--green); background: #e5f1e8; }
+    .upload-icon svg { width: 25px; height: 25px; }
+    .drop-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .drop-title button { padding: 0; border: 0; color: var(--green); background: none; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+    .drop-sub { margin: 7px 0 0; color: #929c96; font-size: 11px; }
+    #files { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .queue { margin-top: 17px; }
+    .queue-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .queue-count { min-width: 21px; height: 21px; display: inline-grid; place-items: center; margin-left: 6px; border-radius: 7px; color: #4d6658; background: #edf3ee; font-size: 10px; }
+    .text-button { padding: 4px; border: 0; color: #8c9790; background: transparent; font-size: 10px; }
+    .text-button:hover { color: var(--red); }
+    #file-list { display: grid; gap: 7px; }
+    .empty-queue { padding: 11px 12px; border-radius: 9px; background: #fafbfa; color: #a0a8a3; font-size: 11px; }
+    .file-row { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid #edf0ed; border-radius: 10px; }
+    .file-badge { width: 31px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 7px; color: #687e71; background: #eff4f0; }
+    .file-badge svg { width: 16px; height: 16px; }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { overflow: hidden; color: #35423b; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { margin-top: 3px; color: #a0a9a3; font-size: 10px; }
+    .remove-file { width: 25px; height: 25px; border: 0; border-radius: 7px; color: #929c96; background: transparent; font-size: 17px; }
+    .remove-file:hover { color: var(--red); background: #fff2f0; }
+    .side { display: grid; gap: 15px; }
+    .settings-card { padding: 21px; }
+    .settings-card .section-head { margin-bottom: 18px; }
+    .field { margin-bottom: 15px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: #6d7972; font-size: 10px; font-weight: 750; letter-spacing: .055em; text-transform: uppercase; }
+    select, input[type="text"] { width: 100%; height: 41px; border: 1px solid #e3e9e4; border-radius: 9px; outline: 0; padding: 0 12px; color: #35423b; background: #fff; font-size: 12px; transition: border .15s, box-shadow .15s; }
+    select:focus, input[type="text"]:focus { border-color: #87b99b; box-shadow: 0 0 0 3px #e7f2ea; }
+    .field-note { margin: 6px 0 0; color: #9ba49e; font-size: 10px; line-height: 1.5; }
+    .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #f1f4f1; }
+    .segment { height: 33px; border: 0; border-radius: 7px; color: #87918b; background: transparent; font-size: 11px; font-weight: 650; }
+    .segment.active { color: var(--green-dark); background: #fff; box-shadow: 0 2px 5px #1c352410; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-top: 14px; border-top: 1px solid #edf0ed; }
+    .toggle-title { color: #46534b; font-size: 11px; font-weight: 700; }
+    .toggle-desc { margin-top: 3px; color: #98a19b; font-size: 10px; }
+    .switch { position: relative; width: 38px; height: 22px; flex: 0 0 auto; }
+    .switch input { position: absolute; opacity: 0; }
+    .switch-ui { position: absolute; inset: 0; border-radius: 20px; background: #dce3dd; transition: .2s; cursor: pointer; }
+    .switch-ui::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; transition: .2s; }
+    .switch input:checked + .switch-ui { background: var(--green); }
+    .switch input:checked + .switch-ui::after { transform: translateX(16px); }
+    .switch input:focus-visible + .switch-ui { outline: 3px solid #cce8d4; }
+    .advanced { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #edf0ed; }
+    .advanced .field { margin: 0; }
+    .submit { width: 100%; min-height: 49px; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 17px; border: 0; border-radius: 10px; color: #f7fff9; background: var(--green); font-size: 12px; font-weight: 750; box-shadow: 0 6px 14px #236c5325; transition: .15s; }
+    .submit:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); box-shadow: 0 9px 19px #236c5330; }
+    .submit:disabled { cursor: wait; opacity: .76; }
+    .submit svg { width: 16px; height: 16px; }
+    .submit .spinner { display: none; width: 15px; height: 15px; border: 2px solid #ffffff70; border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+    .submit.busy .arrow { display: none; }
+    .submit.busy .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .duration-note { display: flex; align-items: flex-start; gap: 7px; margin: 11px 2px 0; color: #98a29c; font-size: 10px; line-height: 1.5; }
+    .duration-note svg { flex: 0 0 auto; width: 13px; height: 13px; margin-top: 1px; }
+    #status { min-height: 20px; margin: 13px 2px 0; color: #607067; font-size: 11px; line-height: 1.5; }
+    #status.error { color: var(--red); }
+    .results { margin-top: 19px; overflow: hidden; }
+    .results[hidden] { display: none; }
+    .results-head { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px; border-bottom: 1px solid var(--line); }
+    .results-title { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 13px; font-weight: 720; }
+    .results-icon { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; color: var(--green); background: var(--mint); }
+    .results-icon svg { width: 14px; height: 14px; }
+    .result-summary { color: var(--muted); font-size: 10px; }
+    #rows { display: grid; margin: 0; padding: 3px 20px; list-style: none; }
+    #rows li { display: flex; align-items: flex-start; gap: 10px; padding: 13px 0; border-bottom: 1px solid #f0f2f0; font-size: 11px; line-height: 1.5; }
+    #rows li:last-child { border-bottom: 0; }
+    .result-mark { width: 18px; height: 18px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; color: var(--green); background: #e8f3eb; font-size: 11px; font-weight: 800; }
+    li.fail .result-mark { color: var(--red); background: #faeae8; }
+    .result-file { color: #35423b; font-weight: 700; overflow-wrap: anywhere; }
+    .result-detail { color: #8c9790; }
+    footer { margin-top: 27px; color: #9aa49d; text-align: center; font-size: 10px; }
+    @media (max-width: 760px) {
+      main { padding-top: 34px; }
+      .intro { align-items: flex-start; flex-direction: column; gap: 15px; }
+      .secure-pill { align-self: flex-start; }
+      .workspace { grid-template-columns: 1fr; }
+      .side { grid-row: 1; }
+      .upload-card { grid-row: 2; }
+      .side { display: contents; }
+      .settings-card { grid-row: 1; }
+    }
+    @media (max-width: 480px) {
+      .topbar { height: 64px; padding: 0 18px; }
+      .top-meta { font-size: 0; }
+      .top-meta .online-dot { margin-right: 2px; }
+      main { width: min(100% - 24px, 520px); padding-top: 28px; }
+      h1 { font-size: 34px; }
+      .intro-copy { font-size: 13px; }
+      .upload-card, .settings-card { padding: 17px; }
+      #drop { min-height: 207px; }
+      .advanced { gap: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
   </style>
 </head>
 <body>
-  <h1>pizote.extract</h1>
-  <p>Drop documents. The text files land in the mapped output folder. A failed file is logged and the rest continue.</p>
-  <form id="batch">
-    <div id="drop">Drop files here, or choose them.</div>
-    <input id="files" name="files" type="file" multiple>
-    <label for="target">Connection</label>
-    <select id="target" name="target">
-      <option value="internet">Internet — server.aiepic.app</option>
-      <option value="lan">Local network — 192.168.100.5</option>
-    </select>
-    <p>LAN skips TLS verification. Internet uses the system trust store.</p>
-    <label for="mode">Mode</label>
-    <select id="mode" name="mode">
-      <option value="slow" selected>slow (default)</option>
-      <option value="stir">stir</option>
-      <option value="force">force</option>
-    </select>
-    <label for="task">Task</label>
-    <select id="task" name="task">
-      <option value="text">text</option>
-      <option value="table">table</option>
-      <option value="figure">figure</option>
-    </select>
-    <label><input id="summarize" name="summarize" type="checkbox"> Summarize</label>
-    <label for="title">Title</label>
-    <input id="title" name="title" type="text">
-    <label for="language">Language</label>
-    <select id="language" name="language">
-      <option value="en">en</option>
-      <option value="es">es</option>
-    </select>
-    <button type="submit">Extract</button>
-  </form>
-  <p id="status" aria-live="polite"></p>
-  <div id="log" hidden>
-    <h2>This batch</h2>
-    <ul id="rows"></ul>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4.75h7l5 5v9.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.75Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 5v5h5M9 14h6M9 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+        <span>pizote<span>.extract</span></span>
+      </div>
+      <div class="top-meta"><span class="online-dot"></span> Extraction service ready</div>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Document workspace</p>
+          <h1 id="page-title">Turn documents<br>into useful text.</h1>
+          <p class="intro-copy">Drop in a batch and choose how you want it processed. Clean, ready-to-use text files will be saved to your output folder.</p>
+        </div>
+        <div class="secure-pill"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 4 5v4.5c0 3.7 2.6 6.7 6 8 3.4-1.3 6-4.3 6-8V5l-6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.5 10 1.7 1.7 3.4-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Private batch processing</div>
+      </section>
+      <form id="batch">
+        <div class="workspace">
+          <section class="card upload-card" aria-labelledby="upload-title">
+            <div class="section-head"><h2 class="section-title" id="upload-title">Add your documents</h2><span class="step">01 / Upload</span></div>
+            <div id="drop" role="button" tabindex="0" aria-label="Choose or drop documents">
+              <div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <p class="drop-title">Drag documents here or <button type="button" id="browse">browse files</button></p>
+              <p class="drop-sub">Select multiple files to process them together</p>
+              <input id="files" name="files" type="file" multiple>
+            </div>
+            <div class="queue">
+              <div class="queue-head"><span>Selected files <span id="queue-count" class="queue-count">0</span></span><button id="clear-files" type="button" class="text-button" hidden>Clear all</button></div>
+              <div id="file-list"><div class="empty-queue">Your files will appear here.</div></div>
+            </div>
+          </section>
+          <aside class="side">
+            <section class="card settings-card" aria-labelledby="settings-title">
+              <div class="section-head"><h2 class="section-title" id="settings-title">Processing options</h2><span class="step">02 / Configure</span></div>
+              <div class="field">
+                <label class="field-label" for="target">Connection</label>
+                <div class="segmented" role="group" aria-label="Connection">
+                  <button class="segment active" type="button" data-target="internet" aria-pressed="true">Internet</button>
+                  <button class="segment" type="button" data-target="lan" aria-pressed="false">Local network</button>
+                </div>
+                <input id="target" name="target" type="hidden" value="internet">
+                <p id="connection-note" class="field-note">Secure connection via server.aiepic.app</p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mode">Processing mode</label>
+                <select id="mode" name="mode"><option value="slow" selected>Slow · careful extraction</option><option value="stir">Stir · balanced speed</option><option value="force">Force · maximum recovery</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="task">Extract</label>
+                <select id="task" name="task"><option value="text">Text content</option><option value="table">Tables</option><option value="figure">Figures</option></select>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-title">Create a summary</div><div class="toggle-desc">Add a concise overview to the output</div></div>
+                <label class="switch"><input id="summarize" name="summarize" type="checkbox"><span class="switch-ui"></span><span class="sr-only" style="position:absolute;clip:rect(0,0,0,0)">Create a summary</span></label>
+              </div>
+              <div class="advanced">
+                <div class="field"><label class="field-label" for="title">Output title</label><input id="title" name="title" type="text" placeholder="Optional title"></div>
+                <div class="field"><label class="field-label" for="language">Language</label><select id="language" name="language"><option value="en">English</option><option value="es">Spanish</option></select></div>
+              </div>
+              <button class="submit" id="submit" type="submit"><span class="spinner" aria-hidden="true"></span><svg class="arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="submit-label">Start extraction</span></button>
+              <p class="duration-note"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.5V8l2.4 1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Large or complex files can take up to 2 hours. You can leave this page open while the batch runs.</p>
+              <p id="status" role="status" aria-live="polite"></p>
+            </section>
+          </aside>
+        </div>
+      </form>
+      <section id="log" class="card results" aria-labelledby="results-heading" hidden>
+        <div class="results-head"><h2 id="results-heading" class="results-title"><span class="results-icon"><svg viewBox="0 0 20 20" fill="none"><path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Batch results</h2><span class="result-summary" id="result-summary"></span></div>
+        <ul id="rows"></ul>
+      </section>
+      <footer>Results are saved in your mapped output folder. Failed files are recorded in <code>failures.log</code>.</footer>
+    </main>
   </div>
   <script>
     const drop = document.getElementById("drop");
@@ -64,57 +228,144 @@
     const status = document.getElementById("status");
     const log = document.getElementById("log");
     const rows = document.getElementById("rows");
+    const fileList = document.getElementById("file-list");
+    const clearFiles = document.getElementById("clear-files");
+    const submit = document.getElementById("submit");
+    let selectedFiles = [];
 
-    drop.addEventListener("dragover", function (event) {
-      event.preventDefault();
-      drop.classList.add("over");
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+    function renderFiles() {
+      document.getElementById("queue-count").textContent = selectedFiles.length;
+      clearFiles.hidden = !selectedFiles.length;
+      fileList.replaceChildren();
+      if (!selectedFiles.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-queue";
+        empty.textContent = "Your files will appear here.";
+        fileList.appendChild(empty);
+        return;
+      }
+      selectedFiles.forEach(function (file, index) {
+        const item = document.createElement("div");
+        item.className = "file-row";
+        const badge = document.createElement("span");
+        badge.className = "file-badge";
+        badge.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.75h6l4 4v10.5H5V2.75Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M11 3v4h4M7.5 11h5M7.5 13.5h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>';
+        const info = document.createElement("div");
+        info.className = "file-info";
+        const name = document.createElement("div");
+        name.className = "file-name";
+        name.textContent = file.name;
+        const size = document.createElement("div");
+        size.className = "file-size";
+        size.textContent = formatSize(file.size);
+        info.append(name, size);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-file";
+        remove.setAttribute("aria-label", "Remove " + file.name);
+        remove.textContent = "×";
+        remove.addEventListener("click", function () { selectedFiles.splice(index, 1); syncInput(); renderFiles(); });
+        item.append(badge, info, remove);
+        fileList.appendChild(item);
+      });
+    }
+    function syncInput() {
+      const transfer = new DataTransfer();
+      selectedFiles.forEach(function (file) { transfer.items.add(file); });
+      input.files = transfer.files;
+    }
+    function addFiles(files) {
+      const seen = new Set(selectedFiles.map(function (file) { return file.name + "|" + file.size + "|" + file.lastModified; }));
+      Array.from(files).forEach(function (file) {
+        const key = file.name + "|" + file.size + "|" + file.lastModified;
+        if (!seen.has(key)) { selectedFiles.push(file); seen.add(key); }
+      });
+      syncInput();
+      renderFiles();
+      if (selectedFiles.length) { status.textContent = ""; status.classList.remove("error"); }
+    }
+    document.getElementById("browse").addEventListener("click", function () { input.click(); });
+    drop.addEventListener("click", function (event) { if (event.target !== document.getElementById("browse")) input.click(); });
+    drop.addEventListener("keydown", function (event) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.click(); } });
+    input.addEventListener("change", function () { addFiles(input.files); });
+    clearFiles.addEventListener("click", function () { selectedFiles = []; syncInput(); renderFiles(); });
+    ["dragenter", "dragover"].forEach(function (type) { drop.addEventListener(type, function (event) { event.preventDefault(); drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (type) { drop.addEventListener(type, function (event) { event.preventDefault(); drop.classList.remove("over"); }); });
+    drop.addEventListener("drop", function (event) { addFiles(event.dataTransfer.files); });
+    document.querySelectorAll(".segment").forEach(function (button) {
+      button.addEventListener("click", function () {
+        document.querySelectorAll(".segment").forEach(function (item) { item.classList.toggle("active", item === button); item.setAttribute("aria-pressed", item === button ? "true" : "false"); });
+        const target = button.dataset.target;
+        document.getElementById("target").value = target;
+        document.getElementById("connection-note").textContent = target === "lan" ? "Local network · TLS certificate verification is skipped" : "Secure connection via server.aiepic.app";
+      });
     });
-    drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
-    drop.addEventListener("drop", function (event) {
-      event.preventDefault();
-      drop.classList.remove("over");
-      input.files = event.dataTransfer.files;
-    });
-
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      if (!input.files.length) {
-        status.textContent = "Choose at least one document.";
+      if (!selectedFiles.length) {
+        status.textContent = "Add at least one document to get started.";
+        status.classList.add("error");
+        drop.focus();
         return;
       }
       const body = new FormData();
-      for (const file of input.files) body.append("files", file, file.name);
-      body.append("target", document.getElementById("target").value);
-      body.append("mode", document.getElementById("mode").value);
-      body.append("task", document.getElementById("task").value);
+      selectedFiles.forEach(function (file) { body.append("files", file, file.name); });
+      ["target", "mode", "task", "title", "language"].forEach(function (name) { body.append(name, document.getElementById(name).value); });
       if (document.getElementById("summarize").checked) body.append("summarize", "true");
-      body.append("title", document.getElementById("title").value);
-      body.append("language", document.getElementById("language").value);
-      status.textContent = "Sending the batch.";
+      status.textContent = "Sending your batch. This can take a while for large documents.";
+      status.classList.remove("error");
       status.setAttribute("aria-busy", "true");
+      submit.disabled = true;
+      submit.classList.add("busy");
+      document.getElementById("submit-label").textContent = "Extracting documents…";
       log.hidden = true;
       try {
         const response = await fetch("/api/batch", { method: "POST", body: body });
         const payload = await response.json();
-        rows.textContent = "";
-        (payload.results || []).forEach(function (row) {
+        rows.replaceChildren();
+        const results = payload.results || [];
+        results.forEach(function (row) {
           const item = document.createElement("li");
           item.className = row.ok ? "ok" : "fail";
-          item.textContent = row.ok ? (row.file + " saved as " + row.saved) : (row.file + " failed: " + row.error);
+          const mark = document.createElement("span");
+          mark.className = "result-mark";
+          mark.textContent = row.ok ? "✓" : "!";
+          const text = document.createElement("span");
+          const file = document.createElement("span");
+          file.className = "result-file";
+          file.textContent = row.file || "Document";
+          const detail = document.createElement("span");
+          detail.className = "result-detail";
+          detail.textContent = row.ok ? " · Saved as " + row.saved : " · " + (row.error || "Extraction failed");
+          text.append(file, detail);
+          item.append(mark, text);
           rows.appendChild(item);
         });
-        if (!payload.results) {
+        if (!results.length) {
           const item = document.createElement("li");
           item.className = "fail";
           item.textContent = payload.error || "The batch failed.";
           rows.appendChild(item);
         }
+        const succeeded = results.filter(function (row) { return row.ok; }).length;
+        document.getElementById("result-summary").textContent = results.length ? succeeded + " of " + results.length + " documents saved" : "No results";
         log.hidden = false;
-        status.textContent = "Batch finished. Failures are also in failures.log in the output folder.";
+        status.textContent = payload.ok ? "Batch complete. Your extracted files are ready in the output folder." : "Batch finished with some errors. Failed files are also recorded in failures.log.";
+        if (!response.ok || !payload.ok) status.classList.add("error");
+        log.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (error) {
-        status.textContent = "The request failed: " + error;
+        status.textContent = "The request failed. Check your connection and try again.";
+        status.classList.add("error");
       } finally {
         status.removeAttribute("aria-busy");
+        submit.disabled = false;
+        submit.classList.remove("busy");
+        document.getElementById("submit-label").textContent = "Start extraction";
       }
     });
   </script>
