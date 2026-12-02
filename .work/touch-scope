@@ -1,0 +1,21 @@
+{
+  "ref": "pizote-extract",
+  "updated": "2026-12-01",
+  "goal": "Docker document extraction client with default mode slow",
+  "allowed_paths": [
+    "app",
+    "tests",
+    "bin/start.sh",
+    "Dockerfile",
+    "docker-compose.yml",
+    ".env.example",
+    "integration-server-aiepic-app.md",
+    "output",
+    ".work"
+  ],
+  "allowed_patterns": [
+    "app/**",
+    "tests/**",
+    ".work/**"
+  ]
+}

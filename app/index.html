@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pizote.extract</title>
+  <style>
+    :root { color-scheme: light; font-family: sans-serif; }
+    body { margin: 2rem auto; max-width: 42rem; line-height: 1.4; }
+    h1 { font-size: 1.4rem; }
+    form, #log { border: 1px solid #ccc; padding: 1rem; }
+    #drop { border: 2px dashed #888; padding: 1.5rem; text-align: center; margin-bottom: 1rem; }
+    #drop.over { background: #f3f3f3; }
+    label { display: block; margin: 0.6rem 0 0.2rem; }
+    button { margin-top: 1rem; padding: 0.4rem 0.8rem; }
+    .fail { color: #8a1f1f; }
+    .ok { color: #1d5a2a; }
+    #status[aria-busy="true"]::after { content: " Working. A file may take up to 2 hours."; }
+  </style>
+</head>
+<body>
+  <h1>pizote.extract</h1>
+  <p>Drop documents. The text files land in the mapped output folder. A failed file is logged and the rest continue.</p>
+  <form id="batch">
+    <div id="drop">Drop files here, or choose them.</div>
+    <input id="files" name="files" type="file" multiple>
+    <label for="target">Connection</label>
+    <select id="target" name="target">
+      <option value="internet">Internet — server.aiepic.app</option>
+      <option value="lan">Local network — 192.168.100.5</option>
+    </select>
+    <p>LAN skips TLS verification. Internet uses the system trust store.</p>
+    <label for="mode">Mode</label>
+    <select id="mode" name="mode">
+      <option value="slow" selected>slow (default)</option>
+      <option value="stir">stir</option>
+      <option value="force">force</option>
+    </select>
+    <label for="task">Task</label>
+    <select id="task" name="task">
+      <option value="text">text</option>
+      <option value="table">table</option>
+      <option value="figure">figure</option>
+    </select>
+    <label><input id="summarize" name="summarize" type="checkbox"> Summarize</label>
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text">
+    <label for="language">Language</label>
+    <select id="language" name="language">
+      <option value="en">en</option>
+      <option value="es">es</option>
+    </select>
+    <button type="submit">Extract</button>
+  </form>
+  <p id="status" aria-live="polite"></p>
+  <div id="log" hidden>
+    <h2>This batch</h2>
+    <ul id="rows"></ul>
+  </div>
+  <script>
+    const drop = document.getElementById("drop");
+    const input = document.getElementById("files");
+    const form = document.getElementById("batch");
+    const status = document.getElementById("status");
+    const log = document.getElementById("log");
+    const rows = document.getElementById("rows");
+
+    drop.addEventListener("dragover", function (event) {
+      event.preventDefault();
+      drop.classList.add("over");
+    });
+    drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+    drop.addEventListener("drop", function (event) {
+      event.preventDefault();
+      drop.classList.remove("over");
+      input.files = event.dataTransfer.files;
+    });
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!input.files.length) {
+        status.textContent = "Choose at least one document.";
+        return;
+      }
+      const body = new FormData();
+      for (const file of input.files) body.append("files", file, file.name);
+      body.append("target", document.getElementById("target").value);
+      body.append("mode", document.getElementById("mode").value);
+      body.append("task", document.getElementById("task").value);
+      if (document.getElementById("summarize").checked) body.append("summarize", "true");
+      body.append("title", document.getElementById("title").value);
+      body.append("language", document.getElementById("language").value);
+      status.textContent = "Sending the batch.";
+      status.setAttribute("aria-busy", "true");
+      log.hidden = true;
+      try {
+        const response = await fetch("/api/batch", { method: "POST", body: body });
+        const payload = await response.json();
+        rows.textContent = "";
+        (payload.results || []).forEach(function (row) {
+          const item = document.createElement("li");
+          item.className = row.ok ? "ok" : "fail";
+          item.textContent = row.ok ? (row.file + " saved as " + row.saved) : (row.file + " failed: " + row.error);
+          rows.appendChild(item);
+        });
+        if (!payload.results) {
+          const item = document.createElement("li");
+          item.className = "fail";
+          item.textContent = payload.error || "The batch failed.";
+          rows.appendChild(item);
+        }
+        log.hidden = false;
+        status.textContent = "Batch finished. Failures are also in failures.log in the output folder.";
+      } catch (error) {
+        status.textContent = "The request failed: " + error;
+      } finally {
+        status.removeAttribute("aria-busy");
+      }
+    });
+  </script>
+</body>
+</html>

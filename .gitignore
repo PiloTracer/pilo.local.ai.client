@@ -1,0 +1,34 @@
+# Secrets and local environment. .env.example stays tracked.
+.env
+.env.*
+!.env.example
+brief.env
+**/remote-bundle/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa
+id_rsa.pub
+credentials.json
+**/secrets/
+
+# Extracted text and failure logs. Keep the empty folder markers.
+output/**
+!output/.gitkeep
+!output/**/
+!output/**/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local tooling
+.DS_Store
+*.swp
